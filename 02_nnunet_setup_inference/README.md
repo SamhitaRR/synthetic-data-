@@ -107,7 +107,7 @@ After installation, you should see a `Dataset069_Bigcells` folder inside your `n
 }
 ```
 
-Copy this into a text editor and save it as a `.json` file with the appropriate name (matching your image name, minus the `_0000` suffix). Replace the spacing values with your own image's **z, x, and y** spacing, in that order.
+Copy this into a text editor and save it as a `.json` file with the appropriate name (matching your image name, minus the `_0000` suffix). Replace the spacing values with your own image's **z, y, and x** spacing, in that order.
 
 ### Option B: Generate spacing JSONs in bulk
 
@@ -118,7 +118,7 @@ python make_spacing_jsons_single_folder.py --base-dir /home/Samhita/images/ --sp
 ```
 
 - `--base-dir`: path to the folder containing your images
-- `--spacing`: spacing values in **z x y** order
+- `--spacing`: spacing values in **z y x** order
 
 ## 11. Run Inference
 

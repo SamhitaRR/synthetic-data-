@@ -92,14 +92,14 @@ def fill_holes_slicewise(mask: np.ndarray) -> np.ndarray:
 
 
 def run_watershed(cells_raw: np.ndarray, centres_raw: np.ndarray,
-                   spacing_zxy: Tuple[float, float, float] = None) -> np.ndarray:
+                   spacing_zyx: Tuple[float, float, float] = None) -> np.ndarray:
     """
     Core watershed instance segmentation logic. Returns a uint16 instance mask.
 
-    spacing_zxy: optional (z, x, y) voxel spacing. When provided, the distance
+    spacing_zyx: optional (z, y, x) voxel spacing. When provided, the distance
     transform accounts for anisotropic voxel size (e.g. z-spacing coarser than
-    x/y) instead of assuming cubic voxels. Internally converted to (z, y, x) to
-    match the array's axis order.
+    x/y) instead of assuming cubic voxels. Already matches the array's axis
+    order, so it's passed straight through as the distance transform's sampling.
     """
     print(f"  Cells shape:   {cells_raw.shape}  dtype: {cells_raw.dtype}  unique: {np.unique(cells_raw)}")
     print(f"  Centres shape: {centres_raw.shape}  dtype: {centres_raw.dtype}  unique: {np.unique(centres_raw)}")
@@ -124,11 +124,10 @@ def run_watershed(cells_raw: np.ndarray, centres_raw: np.ndarray,
         return None
 
     # ---- Distance transform (anisotropic if spacing given) ----
-    if spacing_zxy is not None:
-        z, x, y = spacing_zxy
-        sampling = (z, y, x)  # reorder to match array axis order (Z, Y, X)
-        print(f"  Computing anisotropic distance transform (spacing z={z}, x={x}, y={y})...")
-        edt = distance_transform_edt(cell_mask, sampling=sampling).astype(np.float32)
+    if spacing_zyx is not None:
+        z, y, x = spacing_zyx
+        print(f"  Computing anisotropic distance transform (spacing z={z}, y={y}, x={x})...")
+        edt = distance_transform_edt(cell_mask, sampling=spacing_zyx).astype(np.float32)
     else:
         print("  Computing distance transform (isotropic — no spacing given)...")
         edt = distance_transform_edt(cell_mask).astype(np.float32)
@@ -144,13 +143,13 @@ def run_watershed(cells_raw: np.ndarray, centres_raw: np.ndarray,
 
 
 def process_pair(cells_path: str, centres_path: str, output_path: str,
-                  spacing_zxy: Tuple[float, float, float] = None) -> None:
+                  spacing_zyx: Tuple[float, float, float] = None) -> None:
     print(f"\nReading cells:   {cells_path}")
     cells_raw = read_tiff(cells_path)
     print(f"Reading centres: {centres_path}")
     centres_raw = read_tiff(centres_path)
 
-    instances = run_watershed(cells_raw, centres_raw, spacing_zxy=spacing_zxy)
+    instances = run_watershed(cells_raw, centres_raw, spacing_zyx=spacing_zyx)
     if instances is None:
         return
 
@@ -242,12 +241,12 @@ def main():
 
     # Optional voxel spacing for an anisotropic distance transform
     parser.add_argument("--spacing", nargs=3, type=float, default=None,
-                         metavar=("Z", "X", "Y"),
-                         help="Voxel spacing in z x y order, e.g. --spacing 0.25 0.108 0.108. "
+                         metavar=("Z", "Y", "X"),
+                         help="Voxel spacing in z y x order, e.g. --spacing 0.25 0.108 0.108. "
                               "If omitted, an isotropic (cubic-voxel) distance transform is used.")
 
     args = parser.parse_args()
-    spacing_zxy = tuple(args.spacing) if args.spacing is not None else None
+    spacing_zyx = tuple(args.spacing) if args.spacing is not None else None
 
     single_pair_mode = args.cells or args.centres or args.output
     two_dir_mode = args.cells_dir or args.centres_dir
@@ -267,7 +266,7 @@ def main():
     if single_pair_mode:
         if not (args.cells and args.centres and args.output):
             parser.error("Single file mode requires all of: --cells, --centres, --output")
-        process_pair(args.cells, args.centres, args.output, spacing_zxy=spacing_zxy)
+        process_pair(args.cells, args.centres, args.output, spacing_zyx=spacing_zyx)
 
     elif two_dir_mode:
         if not (args.cells_dir and args.centres_dir and args.output_dir):
@@ -278,7 +277,7 @@ def main():
             return
         print(f"Found {len(pairs)} matching pair(s).")
         for cells_path, centres_path, out_name in pairs:
-            process_pair(cells_path, centres_path, os.path.join(args.output_dir, out_name), spacing_zxy=spacing_zxy)
+            process_pair(cells_path, centres_path, os.path.join(args.output_dir, out_name), spacing_zyx=spacing_zyx)
 
     elif single_dir_mode:
         if not args.output_dir:
@@ -289,7 +288,7 @@ def main():
             return
         print(f"Found {len(pairs)} matching pair(s).")
         for cells_path, centres_path, out_name in pairs:
-            process_pair(cells_path, centres_path, os.path.join(args.output_dir, out_name), spacing_zxy=spacing_zxy)
+            process_pair(cells_path, centres_path, os.path.join(args.output_dir, out_name), spacing_zyx=spacing_zyx)
 
 
 if __name__ == "__main__":
