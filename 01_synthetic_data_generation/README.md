@@ -11,7 +11,9 @@ This repo covers two things:
 
 ## Contents of this repo
 
-- `01_synthetic_cell_data_overlaps_centres_dimmervacuoles.py` — synthetic data generator
+- `01_synthetic_cell_data_overlaps_centres_dimmervacuoles.py` — synthetic data generator: ellipsoid cells
+- `02_synthetic_cell_data_rods_clustered.py` — synthetic data generator: rod-shaped cells, crowded clusters
+- `03_synthetic_cell_data_rods_random.py` — synthetic data generator: rod-shaped cells, random placement
 - `convolute_psf.py` — PSF convolution script
 - `PSF_NA1-4.tif` — the PSF used for convolution
 - `make_spacing_jsons.py` — spacing JSON sidecar generator
@@ -22,13 +24,13 @@ This repo covers two things:
 
 ## Requirements
 
-For the synthetic data generator:
+For the synthetic data generators:
 
 ```bash
 pip install numpy scipy tifffile
 ```
 
-Everything else it uses (`os`, `time`, `concurrent.futures`) is part of the
+Everything else they use (`os`, `time`, `concurrent.futures`) is part of the
 Python standard library. `convolute_psf.py` additionally needs `scipy.signal`
 (included with scipy).
 
@@ -38,18 +40,35 @@ For the nnU-Net side, see the environment setup below.
 
 ## 1. Generate synthetic training data
 
-Run the generator script:
+Three generator scripts are included. All three write into the same
+`imagesTr`/`labelsTr` folder structure with the same filenames (see below),
+so they're interchangeable as far as the rest of this pipeline (Steps 2–12)
+is concerned — **use whichever one fits your data, or run more than one and
+combine their output into a single dataset** (see "Combining generators"
+below).
+
+| Script | Cell shape | Placement | Cell division |
+|---|---|---|---|
+| `01_synthetic_cell_data_overlaps_centres_dimmervacuoles.py` | Ellipsoid | One at a time, random position; discarded if it overlaps existing cells beyond a threshold | No |
+| `02_synthetic_cell_data_rods_clustered.py` | Rod (spherocylinder) | Crowded, roughly parallel clusters: cells are seeded around cluster centres, then a physics-like relaxation step pushes overlapping rods apart in 3D until they only touch | Yes — long rods can split into two daughter cells across a gap |
+| `03_synthetic_cell_data_rods_random.py` | Rod (spherocylinder) | One at a time, random position and orientation; discarded if it overlaps existing cells beyond a threshold (same style as 01, but rods) | Yes — long rods can split into two daughter cells across a gap |
+
+Run whichever script(s) you want:
 
 ```bash
 python 01_synthetic_cell_data_overlaps_centres_dimmervacuoles.py
+python 02_synthetic_cell_data_rods_clustered.py
+python 03_synthetic_cell_data_rods_random.py
 ```
 
-By default (`main()`), this sweeps a grid of cell counts and intensity means
+By default (`main()` in each script), this sweeps a grid of parameters
+(cell counts, intensity means, radii, and for 02 also cluster count/spread)
 and generates one synthetic volume per combination using a process pool. Key
-parameters live in `generate_synthetic_fluorescence()` if you want to
-customize a single run (volume size, cell radius distribution, vacuole
-fraction, blur, etc.) — see the docstring at the top of the file for details
-on how it differs from the plain-overlap variant.
+parameters live in each file's `generate_synthetic_fluorescence()` if you
+want to customize a single run (volume size, cell radius distribution,
+vacuole fraction, blur, clustering, division probability, etc.) — see the
+docstring at the top of each file for details on how it differs from the
+others.
 
 Each generated case writes 4 files into `out_dir`:
 
@@ -57,7 +76,7 @@ Each generated case writes 4 files into `out_dir`:
 |---|---|---|
 | `img_XXX_0000.tif` | `imagesTr/` | Synthetic fluorescence volume (single channel, normalized to 16-bit) |
 | `img_XXX.tif` | `labelsTr/` | Plain foreground/background mask |
-| `img_XXX_seg1.tif` | `labelsTr/` | Not important — ignore |
+| `img_XXX_seg1.tif` | `labelsTr/` | Not needed downstream — present only because the pipeline expects 3 label channels per case (in 02/03 this holds the union of cell-cell overlap regions; in 01 it isn't meaningful) |
 | `img_XXX_seg2.tif` | `labelsTr/` | Union of shrunken per-cell "centre" masks |
 
 These three label channels per case are what the custom `MultiChannelLabelManager`
@@ -72,8 +91,19 @@ target, not as three separate single-channel problems:
   once the model is trained, its predicted mask and predicted centres can be
   combined to get instance segmentation.
 
+### Combining generators
+
+Because all three scripts write `img_XXX_*` files using the same
+`filenumber` naming scheme, running more than one into the **same**
+`out_dir` lets you build a single mixed-shape training set (e.g. some
+ellipsoid cells, some rods). To avoid overwriting each other's output, give
+each script's `main()` a different `start_filenumber` (or `filenumber` per
+call) so their file numbers don't collide — each script's `main()` has this
+as a variable near the bottom of the file.
+
 Before this data is ready for nnU-Net, the images need PSF convolution
-(Step 2) and the labels need binarizing (Step 3).
+(Step 2) and the labels need binarizing (Step 3) — this applies regardless
+of which generator(s) produced them.
 
 ---
 
