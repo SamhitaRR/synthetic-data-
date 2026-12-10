@@ -77,17 +77,25 @@ mv nnunetv2 nnunetv2_original
 
 Then copy the provided `nnunetv2` folder into the same location.
 
-## 9. Install the Pretrained Model
+## 9. Install a Pretrained Model
 
-The pretrained model zip file is provided to you: [Download model_069.zip](https://github.com/SamhitaRR/synthetic-data-/releases/download/model_069/model_069.zip)
+Two pretrained models are provided. **Either one can be used** — install whichever you need, or both (they install side by side because they have different dataset IDs).
+
+| Model | Download | Dataset folder created | Dataset ID | Checkpoint |
+|-------|----------|------------------------|------------|------------|
+| `model_069` | [Download model_069.zip](https://github.com/SamhitaRR/synthetic-data-/releases/download/model_069/model_069.zip) | `Dataset069_Bigcells` | `069` | `checkpoint_epoch_1200.pth` |
+| `model_075` | [Download model_075.zip](https://github.com/SamhitaRR/synthetic-data-/releases/download/model_075/model_075.zip) | `Dataset075_yeastv1` | `075` | `checkpoint_epoch_300.pth` |
+
+Install the one(s) you want:
 
 ```bash
 nnUNetv2_install_pretrained_model_from_zip /path/of/model_069.zip
+nnUNetv2_install_pretrained_model_from_zip /path/of/model_075.zip
 ```
 
-After installation, you should see a `Dataset069_Bigcells` folder inside your `nnUNet_results` directory.
+After installation, you should see the corresponding dataset folder(s) (`Dataset069_Bigcells` and/or `Dataset075_yeastv1`) inside your `nnUNet_results` directory.
 
-> **Already have a `Dataset069` folder in your results directory?** Rename it to something else before installing the new one to avoid it being overwritten.
+> **Already have a `Dataset069` or `Dataset075` folder in your results directory?** Rename it to something else before installing the new one to avoid it being overwritten.
 
 ## 10. Prepare Images for Inference
 
@@ -122,6 +130,10 @@ python make_spacing_jsons_single_folder.py --base-dir /home/Samhita/images/ --sp
 
 ## 11. Run Inference
 
+Run inference with whichever model you installed. Only the dataset ID (`-d`) and checkpoint (`-chk`) change between the two.
+
+**Using `model_069`:**
+
 ```bash
 python -m nnunetv2.inference.multi_channel_predictor \
   -i /path/of/input/images/ \
@@ -133,16 +145,29 @@ python -m nnunetv2.inference.multi_channel_predictor \
   -chk checkpoint_epoch_1200.pth
 ```
 
+**Using `model_075`:**
+
+```bash
+python -m nnunetv2.inference.multi_channel_predictor \
+  -i /path/of/input/images/ \
+  -o /path/of/output/ \
+  -d 075 \
+  -c 3d_fullres \
+  -f 0 \
+  -tr nnUNetTrainerMultiChannelSeg \
+  -chk checkpoint_epoch_300.pth
+```
+
 **Flags:**
 | Flag | Description |
 |------|-------------|
 | `-i` | Path to input images |
 | `-o` | Path to output directory |
-| `-d` | Dataset ID (069) |
+| `-d` | Dataset ID (`069` for model_069, `075` for model_075) |
 | `-c` | Configuration (3d_fullres) |
 | `-f` | Fold number (0) |
 | `-tr` | Trainer class (nnUNetTrainerMultiChannelSeg) |
-| `-chk` | Checkpoint file to use |
+| `-chk` | Checkpoint file to use (`checkpoint_epoch_1200.pth` for model_069, `checkpoint_epoch_300.pth` for model_075) |
 
 ## 12. Understanding the Output
 
