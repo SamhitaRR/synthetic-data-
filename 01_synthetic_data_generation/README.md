@@ -81,7 +81,10 @@ set (e.g. some ellipsoid cells, some rods). nnU-Net only requires images and
 labels to have matching filenames, so they can all be used in one training run.
 
 > **Note:** if you run the *same* script twice, its output files will be
-> overwritten. If you don't want that, change the output filenames first.
+> overwritten. If you don't want that, change the `start_filenumber`
+> parameter in `main()` at the bottom of the script before running again.
+> Each run numbers its files from `start_filenumber` upward (one per parameter
+> combination), so set it higher than the highest file number you already have.
 
 Before this data is ready for nnU-Net, the images need PSF convolution (Step 2)
 and the labels need binarizing (Step 3). This applies regardless of which
@@ -111,10 +114,13 @@ Run:
 ```bash
 python convolute_psf.py \
   --input-dir /path/to/synthetic_output/imagesTr_raw \
-  --output-dir /path/to/synthetic_output/imagesTr
+  --output-dir /path/to/synthetic_output/imagesTr \
+  --psf /path/to/PSF_NA1-4.tif
 ```
 
-If omitted, the input defaults to `imagesTr_raw` and the output to `imagesTr`.
+- `--input-dir`: folder with the images from Step 1 (default: `imagesTr_raw`)
+- `--output-dir`: folder for the convolved images, created if it doesn't exist (default: `imagesTr`)
+- `--psf`: path to the PSF `.tif` file (default: `PSF_NA1-4.tif` in the same folder as the script)
 
 This convolves every `.tif`/`.tiff` file in the input folder with the
 normalized PSF (FFT convolution, same-size output) and writes the result to the
@@ -123,25 +129,30 @@ output folder under the same filename.
 ## 3. Binarize the label files
 
 The synthetic data generation scripts write label masks scaled to 16-bit, not
-the plain `0`/`1` integer values nnU-Net expects. Convert each file in
-`labelsTr` before using it:
+the plain `0`/`1` integer values nnU-Net expects. Convert every file in
+`labelsTr` before using it. You can copy and paste this whole block directly
+into a terminal (with an environment that has `numpy` and `tifffile`
+installed); just change the first line to your `labelsTr` path:
 
-```python
-import os
+```bash
+LABELS_DIR=/path/to/synthetic_output/labelsTr
+python - "$LABELS_DIR" <<'EOF'
+import os, sys
 import numpy as np
 import tifffile
 
-labels_dir = "/path/to/synthetic_output/labelsTr"
-
-for fname in os.listdir(labels_dir):
+labels_dir = sys.argv[1]
+for fname in sorted(os.listdir(labels_dir)):
     if fname.lower().endswith((".tif", ".tiff")):
         path = os.path.join(labels_dir, fname)
         arr = tifffile.imread(path)
-        arr = (arr > 0).astype(np.uint8)
-        tifffile.imwrite(path, arr)
+        tifffile.imwrite(path, (arr > 0).astype(np.uint8))
+print("Binarized all label files in", labels_dir)
+EOF
 ```
 
-Run this once over `labelsTr` from Step 1's output. It applies to all three
+Run this once over `labelsTr` from Step 1's output. The files are overwritten
+in place. It applies to all three
 label files per case (`img_XXX.tif`, `_seg1`, `_seg2`).
 
 The PSF-convolved images (`imagesTr`) and the binarized labels (`labelsTr`) are
