@@ -850,12 +850,12 @@ def generate_synthetic_fluorescence(
     Mfluo_down = Mfluo[:, :, z_indices]
 
     # ---- Save TIFFs ----
-    images_dir = os.path.join(out_dir, "imagesTr")
+    images_dir = os.path.join(out_dir, "imagesTr_raw")
     labels_dir = os.path.join(out_dir, "labelsTr")
     os.makedirs(images_dir, exist_ok=True)
     os.makedirs(labels_dir, exist_ok=True)
 
-    base_name = f"img_{filenumber:03d}"
+    base_name = f"img_pombe_clustered_{filenumber:03d}"
 
     # Label 1: plain foreground/background, no gaps
     gt = (M_seg_down > 0).astype(np.float64)
@@ -907,7 +907,7 @@ def run_iteration(params):
     generate_synthetic_fluorescence(
         width=512, height=512,
         n_cells_target=n_cells,
-        depth=250,
+        depth=148,
         target_z=64,
         long_radius_mean=long_radius_mean,
         long_radius_sd = 20,
