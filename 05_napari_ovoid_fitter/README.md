@@ -104,9 +104,6 @@ before stepping away, and again to resume.
 
 ## Notes
 
-- The fit is a PCA-seeded nonlinear least-squares solve; the PCA seeding matters —
-  without it the optimizer tends to land in a bad local minimum (axes swapped or
-  misaligned), especially for egg-shaped objects.
 - When ovoids overlap, labels are rebuilt from scratch on every change in ascending
   id order, so a higher id always wins the overlap — and deleting an ovoid
   automatically lets whatever it was covering reappear.
