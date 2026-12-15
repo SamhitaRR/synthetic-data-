@@ -11,7 +11,7 @@ pip install numpy scipy tifffile scikit-image
 
 ## Background
 
-nnU-Net inference (see [`02_nnunet_setup_inference`](../02_nnunet_setup_inference/README.md))
+nnU-Net inference (see [`03_nnunet_setup_inference`](../03_nnunet_setup_inference/README.md))
 produces three output images per input image:
 
 | Output | Contents | Notes |
@@ -92,7 +92,7 @@ python watershed_instances.py \
 
 `--spacing` takes **z y x** values (matching the convention used elsewhere in this
 repo, e.g. the spacing JSON files described in
-[`02_nnunet_setup_inference`](../02_nnunet_setup_inference/README.md)). If
+[`03_nnunet_setup_inference`](../03_nnunet_setup_inference/README.md)). If
 omitted, an isotropic distance transform is used, same as before.
 
 **Notes:**

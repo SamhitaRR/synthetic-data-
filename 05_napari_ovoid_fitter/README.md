@@ -104,8 +104,6 @@ before stepping away, and again to resume.
 
 ## Notes
 
-- napari's mouse behavior for placing points on a 3D surface has changed across
-  versions — worth double-checking against whichever version you're using.
 - The fit is a PCA-seeded nonlinear least-squares solve; the PCA seeding matters —
   without it the optimizer tends to land in a bad local minimum (axes swapped or
   misaligned), especially for egg-shaped objects.

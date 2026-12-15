@@ -1,35 +1,37 @@
 # nnU-Net Setup and Inference Guide
 
-This guide walks through installing nnU-Net (v2) in a conda environment, installing a pretrained model, preparing images, and running inference.
+This guide walks through installing nnU-Net (v2), installing a pretrained
+model, preparing images, and running inference.
 
-For full details on Steps 1–7 (installing nnU-Net itself), see the [official nnU-Net GitHub repository](https://github.com/MIC-DKFZ/nnUNet). Steps 8 onward are specific to this workflow and are not covered there.
+Steps 1 and 2 are the same as in
+[`02_nnunet_training`](../02_nnunet_training/README.md). If you have already
+done them there, skip ahead.
 
-> **Already have nnU-Net installed?** Skip Steps 1–7 and begin at Step 8.
+## 1. Install nnU-Net
 
-## 1. Create a Conda Environment
+For full step-by-step detail beyond what's summarized here, see the
+[official nnU-Net installation guide](https://github.com/MIC-DKFZ/nnUNet/blob/master/documentation/getting-started/installation-and-setup.md).
 
-nnU-Net requires Python 3.10 or newer.
+> **Already have nnU-Net installed?** Skip to Step 2.
+
+**Make a conda environment (Python 3.10+):**
 
 ```bash
 conda create --name nnunet python=3.11
 conda activate nnunet
 ```
 
-## 2. Install PyTorch
+**Install PyTorch for your hardware:**
+Follow the selector at https://pytorch.org/get-started/locally/ and run the
+command it gives you.
 
-Install the version of PyTorch appropriate for your hardware (CPU, CUDA, ROCm, etc.) using the official selector:
-
-https://pytorch.org/get-started/locally/
-
-## 3. Install nnU-Net
+**Install nnU-Net v2:**
 
 ```bash
 pip install nnunetv2
 ```
 
-## 4. Create Storage Directories
-
-nnU-Net needs three directories for raw data, preprocessed data, and results:
+**Create the three storage locations:**
 
 ```bash
 mkdir -p nnunet_data/nnUNet_raw
@@ -37,21 +39,16 @@ mkdir -p nnunet_data/nnUNet_preprocessed
 mkdir -p nnunet_data/nnUNet_results
 ```
 
-## 5. Set Environment Variables
-
-Point nnU-Net to the directories you just created (use the **absolute path**):
+**Set the environment variables** (add these to `~/.bashrc` so they persist
+across sessions, then `source ~/.bashrc`):
 
 ```bash
-export nnUNet_raw="/absolute/path/to/nnunet_data/nnUNet_raw"
-export nnUNet_preprocessed="/absolute/path/to/nnunet_data/nnUNet_preprocessed"
-export nnUNet_results="/absolute/path/to/nnunet_data/nnUNet_results"
+export nnUNet_raw="$(pwd)/nnunet_data/nnUNet_raw"
+export nnUNet_preprocessed="$(pwd)/nnunet_data/nnUNet_preprocessed"
+export nnUNet_results="$(pwd)/nnunet_data/nnUNet_results"
 ```
 
-> **Tip:** Add these lines to your `~/.bashrc` (or equivalent shell config) so they persist across sessions.
-
-## 6. Verify the Environment Variables
-
-Check that each variable was set correctly:
+**Verify they're set correctly:**
 
 ```bash
 echo $nnUNet_raw
@@ -59,9 +56,14 @@ echo $nnUNet_preprocessed
 echo $nnUNet_results
 ```
 
-Each command should print the path you set in Step 5.
+Each command should print the path you set above.
 
-## 8. Swap in the Custom nnunetv2 Package Folder
+## 2. Swap in the custom `nnunetv2` package folder
+
+This step is specific to this workflow and is not covered by the official
+nnU-Net guide.
+
+> **Already have the custom `nnunetv2` folder swapped in?** Skip to Step 3.
 
 Locate where nnU-Net was installed:
 
@@ -69,17 +71,25 @@ Locate where nnU-Net was installed:
 python -c "import nnunetv2, os; print(os.path.dirname(nnunetv2.__file__))"
 ```
 
-Navigate to that location, rename the existing `nnunetv2` folder, and copy in the custom `nnunetv2` folder provided to you (found in this repo under [`shared/nnunetv2`](../shared/nnunetv2)):
+Navigate to that location, rename the existing folder so you don't lose it,
+then copy in the custom one provided in this repo
+([`shared/nnunetv2`](../shared/nnunetv2)):
 
 ```bash
 mv nnunetv2 nnunetv2_original
 ```
 
-Then copy the provided `nnunetv2` folder into the same location.
+Then copy the custom `nnunetv2` folder into the same location (this is what
+adds `MultiChannelPreprocessor`, `MultiChannelLabelManager`, and
+`nnUNetTrainerMultiChannelSeg`).
 
-## 9. Install a Pretrained Model
+---
+
+## 3. Install a Pretrained Model
 
 Two pretrained models are provided. **Either one can be used** — install whichever you need, or both (they install side by side because they have different dataset IDs).
+
+Model `069` was trained on synthetic *S. cerevisiae* images, while model `075` was trained on this data plus synthetic *S. pombe* images.
 
 | Model | Download | Dataset folder created | Dataset ID | Checkpoint |
 |-------|----------|------------------------|------------|------------|
@@ -97,7 +107,7 @@ After installation, you should see the corresponding dataset folder(s) (`Dataset
 
 > **Already have a `Dataset069` or `Dataset075` folder in your results directory?** Rename it to something else before installing the new one to avoid it being overwritten.
 
-## 10. Prepare Images for Inference
+## 4. Prepare Images for Inference
 
 - Images must be in **TIFF** format with a single input channel.
 - Each image filename must end in `_0000.tif`.
@@ -128,7 +138,7 @@ python make_spacing_jsons_single_folder.py --base-dir /home/Samhita/images/ --sp
 - `--base-dir`: path to the folder containing your images
 - `--spacing`: spacing values in **z y x** order
 
-## 11. Run Inference
+## 5. Run Inference
 
 Run inference with whichever model you installed. Only the dataset ID (`-d`) and checkpoint (`-chk`) change between the two.
 
@@ -169,7 +179,7 @@ python -m nnunetv2.inference.multi_channel_predictor \
 | `-tr` | Trainer class (nnUNetTrainerMultiChannelSeg) |
 | `-chk` | Checkpoint file to use (`checkpoint_epoch_1200.pth` for model_069, `checkpoint_epoch_300.pth` for model_075) |
 
-## 12. Understanding the Output
+## 6. Understanding the Output
 
 For each input image, inference produces **three output images**:
 
@@ -180,5 +190,5 @@ For each input image, inference produces **three output images**:
 | `_seg2` | Predicted cell centres | Keep |
 
 `_seg0` (masks) and `_seg2` (centres) can be combined to achieve **instance
-segmentation** — see [`03_instance_segmentation`](../03_instance_segmentation/README.md)
+segmentation** — see [`04_instance_segmentation`](../04_instance_segmentation/README.md)
 for how to do that with the provided `watershed_instances.py` script.
