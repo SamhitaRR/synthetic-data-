@@ -799,7 +799,7 @@ def main():
         for i, (n_cells, mean_across, long_radius_mean) in enumerate(param_grid)
     ]
 
-    n_workers = 100
+    n_workers = 4
     with ProcessPoolExecutor(max_workers=n_workers) as executor:
         for done in executor.map(run_iteration, params):
             print(f"finished img_{done:03d}")
