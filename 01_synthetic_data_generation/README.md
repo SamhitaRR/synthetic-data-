@@ -48,29 +48,44 @@ python 02_synthetic_cell_data_rods_clustered.py
 python 03_synthetic_cell_data_rods_random.py
 ```
 
-By default (`main()` in each script), this sweeps a grid of parameters (cell
-counts, intensity means, radii, and for 02 also cluster count/spread) and
-generates one synthetic volume per combination using a process pool. Key
-parameters live in each file's `generate_synthetic_fluorescence()` if you want
-to customize a single run (volume size, cell radius distribution, vacuole
-fraction, blur, clustering, division probability, etc.) — see the docstring at
-the top of each file for details on how it differs from the others.
+By default, each script sweeps a grid of parameter values (set in `main()`)
+and generates one synthetic volume for every combination, running several
+volumes in parallel. The next three sections cover what to check before
+running, what runs by default, and where to change things.
 
-Each script creates two folders in `out_dir` (if they do not already exist):
-`imagesTr_raw` and `labelsTr`. A total of 4 files is written for each image
-case across these two folders:
+### Before you run: number of CPU cores
 
-| File | Location | Contents |
-|---|---|---|
-| `img_XXX_0000.tif` | `imagesTr_raw/` | Synthetic fluorescence volume (single channel, normalized to 16-bit) |
-| `img_XXX.tif` | `labelsTr/` | Plain foreground/background mask |
-| `img_XXX_seg1.tif` | `labelsTr/` | Not needed for downstream analysis but required for nnU-Net training |
-| `img_XXX_seg2.tif` | `labelsTr/` | Union of shrunken per-cell "centre" masks. Used later for instance seeding |
+Volumes are generated in parallel, and the number of parallel processes is set
+near the bottom of `main()` in each script:
 
-These three label channels per case are what the custom
-`MultiChannelLabelManager` (see `02_nnunet_training`) expects. They are treated
-together as one multi-channel segmentation target, not as three separate
-single-channel images.
+```python
+n_workers = 4
+```
+
+**By default each script uses 4 cores** (4 volumes are generated at the same
+time). Each process builds several full-size 3D volumes in memory
+(512 x 512 x ~125-150 voxels), so plan on a few GB of RAM per worker (more for
+the rod scripts, 02 especially, when cells are long). Too many workers for
+your machine can make it very slow or run it out of memory and crash it.
+
+- **Fewer than 4 cores or less than ~16 GB RAM:** lower `n_workers` (e.g. `2`, or `1` to run one volume at a time).
+- **Many cores and plenty of RAM:** you can raise it to generate faster. As a rule of thumb, keep `n_workers` below your core count and `n_workers` x ~3 GB below your free RAM.
+
+### What runs by default
+
+If you run a script as is, it generates one volume for every combination of
+the values below (all listed in `main()`). Files are numbered from `start_filenumber`
+upward, in the order the combinations are looped over.
+
+| Script | Values swept (lists in `main()`) | Volumes | File numbers |
+|---|---|---|---|
+| `01_synthetic_cell_data_ellipsoids.py` | `n_cells_values` = 16 to 38 in steps of 2 (12 values); `mean_across_values` = 300 to 625 in steps of 25 (14 values); `long_radius_mean_values` = 30, 40, 50 | 12 x 14 x 3 = **504** | `img_000` to `img_503` |
+| `02_synthetic_cell_data_rods_clustered.py` | `n_cells_values` = 30, 40, 50; `mean_across_values` = 160, 170, 180, 190, 200; `long_radius_mean_values` = 50, 60, 70, 80; `n_clusters_values` = 8, 9, 10; `cluster_spread_xy_values` = 30, 40 | 3 x 5 x 4 x 3 x 2 = **360** | `img_pombe_clustered_000` to `img_pombe_clustered_359` |
+| `03_synthetic_cell_data_rods_random.py` | `n_cells_values` = 30, 40, 50; `mean_across_values` = 160, 170, 180, 190, 200, 210, 220; `long_radius_mean_values` = 50, 60, 70, 80 | 3 x 7 x 4 = **84** | `img_pombe_random_360` to `img_pombe_random_443` |
+
+The three scripts use different file name prefixes (`img_`,
+`img_pombe_clustered_`, `img_pombe_random_`), so running different scripts into
+the same folders never overwrites anything.
 
 ### Combining generators
 
@@ -85,6 +100,8 @@ labels to have matching filenames, so they can all be used in one training run.
 > parameter in `main()` at the bottom of the script before running again.
 > Each run numbers its files from `start_filenumber` upward (one per parameter
 > combination), so set it higher than the highest file number you already have.
+> (Different scripts use different file name prefixes, so they don't overwrite
+> each other.)
 
 Before this data is ready for nnU-Net, the images need PSF convolution (Step 2)
 and the labels need binarizing (Step 3). This applies regardless of which
