@@ -907,7 +907,7 @@ def run_iteration(params):
     generate_synthetic_fluorescence(
         width=512, height=512,
         n_cells_target=n_cells,
-        depth=148,
+        depth=250,
         target_z=64,
         long_radius_mean=long_radius_mean,
         long_radius_sd = 20,
