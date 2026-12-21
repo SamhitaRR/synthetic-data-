@@ -745,17 +745,17 @@ def run_iteration(params):
     generate_synthetic_fluorescence(
         width=512, height=512,
         n_cells_target=n_cells,
-        depth=250,
+        depth=148,
         target_z=64,
         long_radius_mean=long_radius_mean,
-        long_radius_sd = 20,
+        long_radius_sd = 12,
         overlap_threshold=0.1,
         MEANacross_16bit=mean_across,
         minthreshold=150,
         blur_sigma=3,
         SDacross_16bit=50,
         SDwithin_16bit=50,
-        short_radius_mean=20,
+        short_radius_mean=12,
         short_radius_sd=1.5,
         tilt_sd_deg=10.0,
         vac_min_frac=0.3,
@@ -768,13 +768,13 @@ def run_iteration(params):
         nuc_radial_jitter=0.1,
         z_falloff_fraction_dim=0.3,
         center_scale=0.7,
-        split_prob=0.5,
-        split_min_long=70,
+        split_prob=0.6,
+        split_min_long=42,
         split_pos_sd=0.05,
         split_tilt_sd_deg=5.0,
         split_gap_vox=5.0,
         split_gap_before_blur=True,
-        split_centre_margin=2.0,
+        split_centre_margin=3.0,
         rescale_to_target=False,
         filenumber=filenumber,
     )
@@ -782,9 +782,9 @@ def run_iteration(params):
 
 
 def main():
-    n_cells_values = [30, 40, 50]
+    n_cells_values = [50, 60, 70]
     mean_across_values = [160, 170, 180, 190, 200, 210, 220]
-    long_radius_mean_values = [50, 60, 70, 80]
+    long_radius_mean_values = [36, 42, 48, 54]
 
     param_grid = [
         (n_cells, mean_across, long_radius_mean)          # now 3 elements
@@ -799,7 +799,7 @@ def main():
         for i, (n_cells, mean_across, long_radius_mean) in enumerate(param_grid)
     ]
 
-    n_workers = 4
+    n_workers = 100
     with ProcessPoolExecutor(max_workers=n_workers) as executor:
         for done in executor.map(run_iteration, params):
             print(f"finished img_{done:03d}")
